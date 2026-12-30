@@ -1,0 +1,1206 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Virtual Fashion Mirror V4 — مرآة الأزياء الافتراضية الذكية</title>
+  <!-- Load Google Font Cairo for crisp Arabic typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0e0e12;
+      --panel: #171720;
+      --panel-soft: #1f1f2b;
+      --border: #2e2e3d;
+      --gold: #e2b659;
+      --gold-hover: #f0cb77;
+      --gold-dim: rgba(226, 182, 89, 0.14);
+      --text: #ffffff;
+      --muted: #9e9ba6;
+      --danger: #e05656;
+      --success: #2ea043;
+      --success-hover: #3fb950;
+      --radius: 18px;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Cairo", system-ui, -apple-system, "Segoe UI", sans-serif;
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+
+    /* Header */
+    header {
+      text-align: center;
+      padding: 18px 16px 14px;
+      border-bottom: 1px solid #232330;
+      background: linear-gradient(180deg, rgba(226, 182, 89, 0.06) 0%, transparent 100%);
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: clamp(20px, 4vw, 26px);
+      font-weight: 800;
+      color: var(--gold);
+      letter-spacing: 0.3px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .badge-v4 {
+      font-size: 11px;
+      font-weight: 700;
+      color: #14110a;
+      background: var(--gold);
+      padding: 2px 8px;
+      border-radius: 999px;
+      letter-spacing: 0.5px;
+    }
+
+    .sub {
+      color: var(--muted);
+      font-size: 13px;
+      margin-top: 4px;
+    }
+
+    /* Main Responsive Layout */
+    main {
+      max-width: 1160px;
+      margin: 0 auto;
+      padding: 16px 12px 36px;
+    }
+
+    .layout {
+      display: grid;
+      gap: 16px;
+      grid-template-columns: 1fr;
+    }
+
+    @media (min-width: 760px) {
+      .layout {
+        grid-template-columns: 1.25fr 0.75fr;
+        align-items: start;
+      }
+      .stage {
+        height: min(76vh, 720px);
+      }
+    }
+
+    /* Camera Stage */
+    .stage-container {
+      position: relative;
+      background: #14141c;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.55);
+    }
+
+    .stage-container:fullscreen,
+    .stage-container:-webkit-full-screen {
+      width: 100vw;
+      height: 100vh;
+      border-radius: 0;
+      border: none;
+    }
+
+    .stage-container:fullscreen .stage,
+    .stage-container:-webkit-full-screen .stage {
+      height: 100vh;
+      min-height: 100vh;
+    }
+
+    .stage {
+      position: relative;
+      width: 100%;
+      height: min(64vh, 600px);
+      min-height: 360px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 50% 35%, rgba(226, 182, 89, 0.08), transparent 60%),
+        linear-gradient(180deg, #161620 0%, #0d0d13 100%);
+    }
+
+    video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      background: transparent;
+      display: block;
+    }
+
+    video.mirror {
+      transform: scaleX(-1);
+    }
+
+    /* Overlay Outfit */
+    #overlay {
+      position: absolute;
+      width: 42%;
+      height: auto;
+      max-height: 85%;
+      left: 29%;
+      top: 14%;
+      object-fit: contain;
+      opacity: 0.75;
+      touch-action: none;
+      cursor: grab;
+      user-select: none;
+      -webkit-user-drag: none;
+      filter: drop-shadow(0 10px 22px rgba(0, 0, 0, 0.65));
+      transform: rotate(0deg);
+      transform-origin: center center;
+      z-index: 3;
+      will-change: transform, left, top, width, opacity;
+    }
+
+    #overlay:active {
+      cursor: grabbing;
+    }
+
+    /* Stage HUD Badges */
+    .hint {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      left: 12px;
+      text-align: center;
+      background: rgba(14, 14, 18, 0.78);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 12px;
+      padding: 8px 14px;
+      font-size: 12.5px;
+      color: #f3f1f7;
+      z-index: 6;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+
+    .status {
+      position: absolute;
+      bottom: 12px;
+      left: 12px;
+      background: rgba(14, 14, 18, 0.82);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      border: 1px solid rgba(226, 182, 89, 0.3);
+      border-radius: 999px;
+      padding: 5px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--gold);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      z-index: 6;
+      pointer-events: none;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--muted);
+      transition: background 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .status.live .status-dot {
+      background: #3fb950;
+      box-shadow: 0 0 8px #3fb950;
+    }
+
+    .fullscreen-fab {
+      position: absolute;
+      bottom: 12px;
+      right: 12px;
+      z-index: 6;
+      background: rgba(14, 14, 18, 0.82);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: #fff;
+      border-radius: 10px;
+      padding: 7px 11px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: all 0.2s ease;
+    }
+
+    .fullscreen-fab:hover {
+      border-color: var(--gold);
+      color: var(--gold);
+      background: rgba(23, 23, 32, 0.95);
+    }
+
+    /* Control Panel */
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      display: grid;
+      gap: 14px;
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.4);
+    }
+
+    .section-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: #fff;
+      margin: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .small {
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .row.grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+    }
+
+    .row.grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+    }
+
+    /* Buttons */
+    button,
+    .upload {
+      border: 1px solid #434050;
+      background: #24232e;
+      color: #fff;
+      border-radius: 12px;
+      padding: 10px 12px;
+      font: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: all 0.2s ease;
+      min-height: 42px;
+    }
+
+    button:hover:not(:disabled),
+    .upload:hover {
+      background: #2f2e3d;
+      border-color: #615d73;
+      transform: translateY(-1px);
+    }
+
+    button:active:not(:disabled),
+    .upload:active {
+      transform: translateY(0);
+    }
+
+    button.primary {
+      background: var(--gold);
+      color: #17130a;
+      border-color: var(--gold);
+      font-weight: 700;
+    }
+
+    button.primary:hover:not(:disabled) {
+      background: var(--gold-hover);
+      border-color: var(--gold-hover);
+    }
+
+    button.success {
+      background: var(--success);
+      color: #fff;
+      border-color: var(--success);
+      font-weight: 700;
+    }
+
+    button.success:hover:not(:disabled) {
+      background: var(--success-hover);
+      border-color: var(--success-hover);
+    }
+
+    button.danger {
+      border-color: rgba(224, 86, 86, 0.55);
+      color: #ff8b8b;
+      background: rgba(224, 86, 86, 0.09);
+    }
+
+    button.danger:hover:not(:disabled) {
+      background: var(--danger);
+      border-color: var(--danger);
+      color: #fff;
+    }
+
+    button.active-tab {
+      background: var(--gold-dim);
+      border-color: var(--gold);
+      color: var(--gold);
+    }
+
+    button:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    input[type="file"] {
+      display: none;
+    }
+
+    /* Catalog Grid */
+    .catalog {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      max-height: 195px;
+      overflow-y: auto;
+      padding: 2px;
+      scrollbar-width: thin;
+      scrollbar-color: #434050 transparent;
+    }
+
+    .design {
+      border: 1px solid #363442;
+      border-radius: 12px;
+      padding: 6px;
+      background: #1c1b24;
+      min-width: 0;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .design:hover {
+      border-color: #5b576e;
+    }
+
+    .design.active {
+      border: 2px solid var(--gold);
+      background: #26232e;
+      box-shadow: 0 0 0 2px rgba(226, 182, 89, 0.18);
+    }
+
+    .design img {
+      width: 100%;
+      height: 84px;
+      object-fit: contain;
+      background: #121118;
+      border-radius: 8px;
+      display: block;
+      padding: 4px;
+    }
+
+    .design span {
+      display: block;
+      font-size: 11px;
+      font-weight: 600;
+      color: #f0eef5;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      padding: 5px 2px 1px;
+      text-align: center;
+    }
+
+    /* Precision Sliders */
+    .sliders-wrap {
+      display: grid;
+      gap: 8px;
+    }
+
+    .range {
+      display: grid;
+      grid-template-columns: 98px 1fr 44px;
+      align-items: center;
+      gap: 10px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: #dedce6;
+      background: rgba(255, 255, 255, 0.035);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      padding: 8px 12px;
+      border-radius: 10px;
+    }
+
+    .range .val {
+      text-align: left;
+      direction: ltr;
+      color: var(--gold);
+      font-variant-numeric: tabular-nums;
+      font-size: 12px;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: #323040;
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--gold);
+      border: 2px solid #17130a;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+      cursor: grab;
+      transition: transform 0.15s ease;
+    }
+
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.12);
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--gold);
+      border: 2px solid #17130a;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+      cursor: grab;
+    }
+
+    /* Message & Error boxes (No alerts) */
+    .error {
+      display: none;
+      color: #ffd1ca;
+      background: rgba(224, 86, 86, 0.16);
+      border: 1px solid rgba(224, 86, 86, 0.5);
+      padding: 10px 12px;
+      border-radius: 12px;
+      font-size: 12.5px;
+      line-height: 1.5;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: #1f1f2b;
+      color: #fff;
+      border: 1px solid var(--gold);
+      border-radius: 999px;
+      padding: 9px 18px;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.25s ease;
+      z-index: 999;
+      white-space: nowrap;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .divider {
+      height: 1px;
+      background: var(--border);
+      margin: 2px 0;
+    }
+
+    canvas {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>
+      Virtual Fashion Mirror
+      <span class="badge-v4">V4</span>
+    </h1>
+    <div class="sub">مرآة الأزياء الافتراضية الذكية — تجربة مباشرة بالذكاء المكاني والحفظ التلقائي</div>
+  </header>
+
+  <main>
+    <div class="layout">
+      <!-- Live Camera Stage -->
+      <section class="stage-container" id="stageContainer">
+        <div class="stage" id="stage">
+          <video id="camera" autoplay playsinline muted class="mirror"></video>
+          <img id="photo" alt="صورتك" style="display:none;position:absolute;inset:0;width:100%;height:100%;object-fit:contain">
+          <img id="overlay" alt="التصميم المختار" draggable="false">
+          <div class="hint" id="hint">اختر تصميماً من الكتالوج ثم اضغط «تشغيل الكاميرا» للبدء</div>
+          <div class="status" id="statusBadge">
+            <span class="status-dot"></span>
+            <span id="statusText">الكاميرا متوقفة</span>
+          </div>
+          <button type="button" class="fullscreen-fab" id="fullscreenBtn" title="ملء الشاشة">
+            ⛶ <span id="fsLabel">ملء الشاشة</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Controls Panel -->
+      <section class="panel">
+        <div>
+          <div class="section-title">
+            <span>كتالوج التصميمات</span>
+            <span class="small" id="designCount">2 تصاميم</span>
+          </div>
+          <div class="small">أضف صور أزياء بخلفية شفافة (PNG) — تُحفظ تلقائياً في متصفحك.</div>
+        </div>
+
+        <div class="catalog" id="catalog"></div>
+
+        <div class="row grid-2">
+          <label class="upload" for="files">＋ إضافة تصاميم</label>
+          <input id="files" type="file" accept="image/*" multiple>
+          <button type="button" id="remove" class="danger">🗑 حذف المختار</button>
+        </div>
+
+        <div class="divider"></div>
+
+        <!-- Camera Actions -->
+        <label class="upload" for="selfie" style="background:var(--gold);color:#17130a">📸 اتصوّر دلوقتي</label>
+        <input id="selfie" type="file" accept="image/*" capture="user">
+        <div class="row grid-2">
+          <button type="button" class="primary" id="start">▶ تشغيل الكاميرا</button>
+          <button type="button" id="stop" disabled>■ إيقاف الكاميرا</button>
+        </div>
+        <div class="row grid-2">
+          <button type="button" id="flip">⇄ تبديل العدسة</button>
+          <button type="button" id="snapshot" class="success" disabled>📷 التقاط صورة</button>
+        </div>
+
+        <div id="error" class="error"></div>
+
+        <div class="divider"></div>
+
+        <!-- Quick Switch & Reset -->
+        <div class="row grid-3">
+          <button type="button" id="front" class="active-tab">أمامي</button>
+          <button type="button" id="back">خلفي</button>
+          <button type="button" id="reset">↺ إعادة ضبط</button>
+        </div>
+
+        <!-- Precision Sliders -->
+        <div class="sliders-wrap">
+          <div class="range">
+            <span>الحجم</span>
+            <input id="size" type="range" min="15" max="85" value="42">
+            <span class="val" id="val-size">42%</span>
+          </div>
+          <div class="range">
+            <span>الشفافية</span>
+            <input id="opacity" type="range" min="20" max="100" value="75">
+            <span class="val" id="val-opacity">75%</span>
+          </div>
+          <div class="range">
+            <span>الموضع الرأسي</span>
+            <input id="vertical" type="range" min="-10" max="85" value="14">
+            <span class="val" id="val-vertical">14%</span>
+          </div>
+          <div class="range">
+            <span>الموضع الأفقي</span>
+            <input id="horizontal" type="range" min="-10" max="90" value="29">
+            <span class="val" id="val-horizontal">29%</span>
+          </div>
+          <div class="range">
+            <span>الدوران</span>
+            <input id="rotation" type="range" min="-45" max="45" value="0">
+            <span class="val" id="val-rotation">0°</span>
+          </div>
+        </div>
+
+        <div class="small">
+          💡 اسحب الفستان مباشرة بالإصبع أو الماوس فوق الشاشة — الحسابات تدعم السحب الدقيق حتى مع تدوير الفستان.
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <div class="toast" id="toast"></div>
+  <canvas id="canvas"></canvas>
+
+  <script>
+    (() => {
+      'use strict';
+
+      // High-craft inline SVG fashion silhouettes (data URIs) so the app works immediately out of the box
+      const makeSvgUri = (svg) => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg.trim());
+
+      const goldDressFront = makeSvgUri(`
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 620" width="360" height="620">
+          <defs>
+            <linearGradient id="gMain" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#f7df99"/>
+              <stop offset="45%" stop-color="#e2b659"/>
+              <stop offset="100%" stop-color="#9e7320"/>
+            </linearGradient>
+            <linearGradient id="gFold" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#fff4cc" stop-opacity="0.5"/>
+              <stop offset="100%" stop-color="#5a3f0c" stop-opacity="0.45"/>
+            </linearGradient>
+          </defs>
+          <!-- Straps -->
+          <path d="M126 36 C126 78, 120 108, 114 134" stroke="#e2b659" stroke-width="10" fill="none" stroke-linecap="round"/>
+          <path d="M234 36 C234 78, 240 108, 246 134" stroke="#e2b659" stroke-width="10" fill="none" stroke-linecap="round"/>
+          <!-- Bodice & Skirt -->
+          <path d="M110 128 Q180 172 250 128 L234 232 Q180 250 126 232 Z" fill="url(#gMain)" stroke="#f9e6ad" stroke-width="2"/>
+          <path d="M126 232 Q180 248 234 232 L322 572 Q250 606 180 606 Q110 606 38 572 Z" fill="url(#gMain)" stroke="#f9e6ad" stroke-width="2"/>
+          <!-- Waist Belt -->
+          <path d="M124 226 Q180 244 236 226 L234 244 Q180 262 126 244 Z" fill="#8b6216" stroke="#f7df99" stroke-width="1.5"/>
+          <circle cx="180" cy="242" r="7" fill="#fff2c2" stroke="#8b6216" stroke-width="1.5"/>
+          <!-- Flowing Drape Highlights -->
+          <path d="M148 248 L108 588" stroke="url(#gFold)" stroke-width="14" stroke-linecap="round"/>
+          <path d="M180 252 L180 598" stroke="url(#gFold)" stroke-width="16" stroke-linecap="round"/>
+          <path d="M212 248 L252 588" stroke="url(#gFold)" stroke-width="14" stroke-linecap="round"/>
+          <!-- Sweetheart neckline detail -->
+          <path d="M124 140 Q180 186 236 140" fill="none" stroke="#fff6d6" stroke-width="2.5" opacity="0.75"/>
+          <!-- Subtle Sparkles -->
+          <g fill="#fff8dc" opacity="0.9">
+            <circle cx="152" cy="178" r="2.2"/><circle cx="204" cy="184" r="2"/>
+            <circle cx="178" cy="202" r="2.5"/><circle cx="164" cy="310" r="2"/>
+            <circle cx="202" cy="340" r="2.4"/><circle cx="145" cy="405" r="2"/>
+            <circle cx="222" cy="450" r="2.2"/><circle cx="185" cy="495" r="2"/>
+          </g>
+        </svg>
+      `);
+
+      const goldDressBack = makeSvgUri(`
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 620" width="360" height="620">
+          <defs>
+            <linearGradient id="gBack" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#f2d68a"/>
+              <stop offset="50%" stop-color="#d4a443"/>
+              <stop offset="100%" stop-color="#875f18"/>
+            </linearGradient>
+            <linearGradient id="gShadow" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#4e3508" stop-opacity="0.45"/>
+              <stop offset="100%" stop-color="#fff0c0" stop-opacity="0.35"/>
+            </linearGradient>
+          </defs>
+          <!-- Cross Back Straps -->
+          <path d="M132 36 L228 196" stroke="#e2b659" stroke-width="9" fill="none" stroke-linecap="round"/>
+          <path d="M228 36 L132 196" stroke="#e2b659" stroke-width="9" fill="none" stroke-linecap="round"/>
+          <!-- Open-back Bodice -->
+          <path d="M112 146 Q180 232 248 146 L234 234 Q180 252 126 234 Z" fill="url(#gBack)" stroke="#f9e6ad" stroke-width="2"/>
+          <!-- Skirt -->
+          <path d="M126 234 Q180 250 234 234 L326 576 Q254 608 180 608 Q106 608 34 576 Z" fill="url(#gBack)" stroke="#f9e6ad" stroke-width="2"/>
+          <!-- Waistband -->
+          <path d="M124 228 Q180 246 236 228 L234 246 Q180 264 126 246 Z" fill="#7c5612" stroke="#f7df99" stroke-width="1.5"/>
+          <!-- Zipper Line -->
+          <line x1="180" y1="246" x2="180" y2="598" stroke="#593c0a" stroke-width="2.5" stroke-dasharray="6 4" opacity="0.75"/>
+          <!-- Back Folds -->
+          <path d="M150 252 L112 590" stroke="url(#gShadow)" stroke-width="13" stroke-linecap="round"/>
+          <path d="M210 252 L248 590" stroke="url(#gShadow)" stroke-width="13" stroke-linecap="round"/>
+          <path d="M128 158 Q180 238 232 158" fill="none" stroke="#fff4cc" stroke-width="2" opacity="0.7"/>
+        </svg>
+      `);
+
+      const STORAGE_KEY = 'vfm_v4_custom_designs';
+
+      const initialDesigns = [
+        { id: 'f', name: 'الفستان الذهبي — أمامي', src: goldDressFront, side: 'front', pair: 'gold', builtin: true },
+        { id: 'b', name: 'الفستان الذهبي — خلفي', src: goldDressBack, side: 'back', pair: 'gold', builtin: true }
+      ];
+
+      // State
+      let customDesigns = loadCustomDesigns();
+      let items = [...initialDesigns, ...customDesigns];
+      let activeId = items[0]?.id || null;
+      let stream = null;
+      let currentFacingMode = 'user';
+
+      // Center-offset drag state (accurate even when rotated)
+      let isDragging = false;
+      let activePointerId = null;
+      let dragOffsetX = 0;
+      let dragOffsetY = 0;
+
+      // DOM Elements
+      const stageContainer = document.getElementById('stageContainer');
+      const stage = document.getElementById('stage');
+      const camera = document.getElementById('camera');
+      const overlay = document.getElementById('overlay');
+      const catalog = document.getElementById('catalog');
+      const designCount = document.getElementById('designCount');
+      const hint = document.getElementById('hint');
+      const statusBadge = document.getElementById('statusBadge');
+      const statusText = document.getElementById('statusText');
+      const errorDiv = document.getElementById('error');
+      const toastEl = document.getElementById('toast');
+      const canvas = document.getElementById('canvas');
+
+      const btnStart = document.getElementById('start');
+      const btnStop = document.getElementById('stop');
+      const btnFlip = document.getElementById('flip');
+      const btnSnapshot = document.getElementById('snapshot');
+      const btnFullscreen = document.getElementById('fullscreenBtn');
+      const fsLabel = document.getElementById('fsLabel');
+      const btnFront = document.getElementById('front');
+      const btnBack = document.getElementById('back');
+      const btnReset = document.getElementById('reset');
+      const btnRemove = document.getElementById('remove');
+      const fileInput = document.getElementById('files');
+
+      const slSize = document.getElementById('size');
+      const slOpacity = document.getElementById('opacity');
+      const slVertical = document.getElementById('vertical');
+      const slHorizontal = document.getElementById('horizontal');
+      const slRotation = document.getElementById('rotation');
+
+      const valSize = document.getElementById('val-size');
+      const valOpacity = document.getElementById('val-opacity');
+      const valVertical = document.getElementById('val-vertical');
+      const valHorizontal = document.getElementById('val-horizontal');
+      const valRotation = document.getElementById('val-rotation');
+
+      let toastTimer = null;
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2600);
+      }
+
+      // localStorage helpers with safe error handling
+      function loadCustomDesigns() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return [];
+          const parsed = JSON.parse(raw);
+          return Array.isArray(parsed) ? parsed : [];
+        } catch {
+          return [];
+        }
+      }
+
+      function saveCustomDesigns() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(customDesigns));
+          return true;
+        } catch (err) {
+          showToast('⚠️ مساحة التخزين ممتلئة — سيظهر التصميم في هذه الجلسة فقط');
+          return false;
+        }
+      }
+
+      function updateHintVisibility() {
+        if (!activeId) {
+          hint.textContent = 'اختر تصميماً من الكتالوج أو أضف تصميماً جديداً';
+          hint.style.opacity = '1';
+        } else if (!stream && !photo.getAttribute('src')) {
+          hint.textContent = 'اضغط «تشغيل الكاميرا» لتجربة التصميم مباشرة — أو اسحبه الآن للمعاينة';
+          hint.style.opacity = '1';
+        } else {
+          hint.style.opacity = '0';
+        }
+      }
+
+      function renderCatalog() {
+        catalog.innerHTML = '';
+        items.forEach((item) => {
+          const div = document.createElement('div');
+          div.className = `design ${item.id === activeId ? 'active' : ''}`;
+
+          const img = document.createElement('img');
+          img.src = item.src;
+          img.alt = item.name;
+
+          const span = document.createElement('span');
+          span.textContent = item.name;
+
+          div.appendChild(img);
+          div.appendChild(span);
+          div.addEventListener('click', () => selectItem(item.id));
+          catalog.appendChild(div);
+        });
+        designCount.textContent = `${items.length} ${items.length === 1 ? 'تصميم' : 'تصاميم'}`;
+        btnRemove.disabled = items.length <= 1;
+      }
+
+      function selectItem(id) {
+        activeId = id;
+        const item = items.find((i) => i.id === id);
+        if (item) {
+          overlay.src = item.src;
+          overlay.style.display = 'block';
+          btnFront.classList.toggle('active-tab', item.side === 'front');
+          btnBack.classList.toggle('active-tab', item.side === 'back');
+        } else {
+          overlay.removeAttribute('src');
+          overlay.style.display = 'none';
+          btnFront.classList.remove('active-tab');
+          btnBack.classList.remove('active-tab');
+        }
+        renderCatalog();
+        updateHintVisibility();
+      }
+
+      function updateStyle() {
+        const s = Number(slSize.value);
+        const o = Number(slOpacity.value) / 100;
+        const v = Number(slVertical.value);
+        const h = Number(slHorizontal.value);
+        const r = Number(slRotation.value);
+
+        overlay.style.width = `${s}%`;
+        overlay.style.opacity = String(o);
+        overlay.style.top = `${v}%`;
+        overlay.style.left = `${h}%`;
+        overlay.style.transform = `rotate(${r}deg)`;
+
+        valSize.textContent = `${s}%`;
+        valOpacity.textContent = `${slOpacity.value}%`;
+        valVertical.textContent = `${v}%`;
+        valHorizontal.textContent = `${h}%`;
+        valRotation.textContent = `${r}°`;
+      }
+
+      // Smooth, rotation-safe dragging using Pointer Events & center-offset math
+      overlay.addEventListener('pointerdown', (e) => {
+        if (!activeId || e.button !== 0 && e.pointerType === 'mouse') return;
+        e.preventDefault();
+        isDragging = true;
+        activePointerId = e.pointerId;
+        overlay.setPointerCapture(e.pointerId);
+
+        // Using getBoundingClientRect() gives the exact visual center regardless of CSS rotation
+        const ovRect = overlay.getBoundingClientRect();
+        const centerX = ovRect.left + ovRect.width / 2;
+        const centerY = ovRect.top + ovRect.height / 2;
+
+        dragOffsetX = e.clientX - centerX;
+        dragOffsetY = e.clientY - centerY;
+        overlay.style.cursor = 'grabbing';
+      });
+
+      overlay.addEventListener('pointermove', (e) => {
+        if (!isDragging || e.pointerId !== activePointerId) return;
+        e.preventDefault();
+
+        const stageRect = stage.getBoundingClientRect();
+        const targetCenterX = e.clientX - dragOffsetX - stageRect.left;
+        const targetCenterY = e.clientY - dragOffsetY - stageRect.top;
+
+        // Convert visual center back to unrotated CSS left/top percentages
+        const baseWidth = overlay.offsetWidth;
+        const baseHeight = overlay.offsetHeight;
+
+        const newLeftPx = targetCenterX - baseWidth / 2;
+        const newTopPx = targetCenterY - baseHeight / 2;
+
+        let pctX = Math.round((newLeftPx / stageRect.width) * 100);
+        let pctY = Math.round((newTopPx / stageRect.height) * 100);
+
+        pctX = Math.max(-10, Math.min(90, pctX));
+        pctY = Math.max(-10, Math.min(85, pctY));
+
+        slHorizontal.value = String(pctX);
+        slVertical.value = String(pctY);
+        updateStyle();
+      });
+
+      function endDrag(e) {
+        if (!isDragging || (e && e.pointerId !== activePointerId)) return;
+        isDragging = false;
+        activePointerId = null;
+        overlay.style.cursor = 'grab';
+      }
+
+      overlay.addEventListener('pointerup', endDrag);
+      overlay.addEventListener('pointercancel', endDrag);
+
+      const photo = document.getElementById('photo');
+      let downloads = null;
+      if (window.claude && window.claude.use) window.claude.use('downloads').then((d) => { downloads = d; });
+      document.getElementById('selfie').addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        stopCam(true);
+        photo.onload = () => { btnSnapshot.disabled = false; hint.style.opacity = '0'; stage.scrollIntoView({ behavior: 'smooth' }); };
+        photo.src = URL.createObjectURL(file);
+        photo.style.display = 'block';
+        camera.style.visibility = 'hidden';
+        errorDiv.style.display = 'none';
+        e.target.value = '';
+      });
+
+      // Camera Controls
+      async function startCam() {
+        errorDiv.style.display = 'none';
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          errorDiv.textContent = 'متصفحك لا يدعم تشغيل الكاميرا مباشرة. يرجى استخدام متصفح حديث عبر رابط آمن (HTTPS).';
+          errorDiv.style.display = 'block';
+          return;
+        }
+        stopCam(true);
+        photo.style.display = 'none';
+        photo.removeAttribute('src');
+        camera.style.visibility = 'visible';
+        try {
+          stream = await navigator.mediaDevices.getUserMedia({
+            video: {
+              facingMode: currentFacingMode,
+              width: { ideal: 1280 },
+              height: { ideal: 720 }
+            },
+            audio: false
+          });
+          camera.srcObject = stream;
+          camera.classList.toggle('mirror', currentFacingMode === 'user');
+          btnStart.disabled = true;
+          btnStop.disabled = false;
+          btnSnapshot.disabled = false;
+          statusBadge.classList.add('live');
+          statusText.textContent = 'الكاميرا تعمل';
+          updateHintVisibility();
+        } catch (err) {
+          errorDiv.textContent = 'الكاميرا المباشرة مش متاحة هنا. دوس «اتصوّر دلوقتي» بدالها.';
+          errorDiv.style.display = 'block';
+        }
+      }
+
+      function stopCam(silent = false) {
+        if (stream) {
+          stream.getTracks().forEach((t) => t.stop());
+          stream = null;
+        }
+        camera.srcObject = null;
+        btnStart.disabled = false;
+        btnStop.disabled = true;
+        btnSnapshot.disabled = true;
+        statusBadge.classList.remove('live');
+        statusText.textContent = 'الكاميرا متوقفة';
+        if (!silent) updateHintVisibility();
+      }
+
+      btnStart.addEventListener('click', startCam);
+      btnStop.addEventListener('click', () => stopCam(false));
+      btnFlip.addEventListener('click', () => {
+        currentFacingMode = currentFacingMode === 'user' ? 'environment' : 'user';
+        camera.classList.toggle('mirror', currentFacingMode === 'user');
+        showToast(currentFacingMode === 'user' ? 'تم التبديل إلى الكاميرا الأمامية' : 'تم التبديل إلى الكاميرا الخلفية');
+        if (stream) startCam();
+      });
+
+      // Fullscreen toggle
+      btnFullscreen.addEventListener('click', async () => {
+        try {
+          if (!document.fullscreenElement) {
+            if (stageContainer.requestFullscreen) {
+              await stageContainer.requestFullscreen();
+            } else if (stageContainer.webkitRequestFullscreen) {
+              stageContainer.webkitRequestFullscreen();
+            }
+          } else {
+            if (document.exitFullscreen) {
+              await document.exitFullscreen();
+            } else if (document.webkitExitFullscreen) {
+              document.webkitExitFullscreen();
+            }
+          }
+        } catch {
+          showToast('تعذر تفعيل وضع ملء الشاشة في هذا المتصفح');
+        }
+      });
+
+      document.addEventListener('fullscreenchange', () => {
+        fsLabel.textContent = document.fullscreenElement ? 'إنهاء ملء الشاشة' : 'ملء الشاشة';
+      });
+
+      // High-res Snapshot Capture (Video + Overlay with exact scale, opacity, position & rotation)
+      btnSnapshot.addEventListener('click', () => {
+        const usePhoto = !!photo.getAttribute('src');
+        if (!usePhoto && (!stream || !camera.videoWidth)) return;
+
+        const stageRect = stage.getBoundingClientRect();
+        const vidW = camera.videoWidth;
+        const vidH = camera.videoHeight;
+
+        canvas.width = stageRect.width * 2;
+        canvas.height = stageRect.height * 2;
+        const ctx = canvas.getContext('2d');
+        ctx.scale(2, 2);
+
+        // Compute object-fit: cover crop for video so snapshot matches stage exactly
+        const stageRatio = stageRect.width / stageRect.height;
+        const vidRatio = vidW / vidH;
+        let sx = 0, sy = 0, sw = vidW, sh = vidH;
+        if (vidRatio > stageRatio) {
+          sw = vidH * stageRatio;
+          sx = (vidW - sw) / 2;
+        } else {
+          sh = vidW / stageRatio;
+          sy = (vidH - sh) / 2;
+        }
+
+        ctx.save();
+        if (!usePhoto && currentFacingMode === 'user') {
+          ctx.translate(stageRect.width, 0);
+          ctx.scale(-1, 1);
+        }
+        if (usePhoto) {
+          ctx.fillStyle = '#0d0d13';
+          ctx.fillRect(0, 0, stageRect.width, stageRect.height);
+          const k = Math.min(stageRect.width / photo.naturalWidth, stageRect.height / photo.naturalHeight);
+          const pw = photo.naturalWidth * k;
+          const ph = photo.naturalHeight * k;
+          ctx.drawImage(photo, (stageRect.width - pw) / 2, (stageRect.height - ph) / 2, pw, ph);
+        } else {
+          ctx.drawImage(camera, sx, sy, sw, sh, 0, 0, stageRect.width, stageRect.height);
+        }
+        ctx.restore();
+
+        // Draw overlay dress using unrotated box metrics + rotation around center
+        if (activeId && overlay.complete && overlay.naturalWidth > 0) {
+          const baseW = overlay.offsetWidth;
+          const baseH = overlay.offsetHeight;
+          const leftPct = Number(slHorizontal.value) / 100;
+          const topPct = Number(slVertical.value) / 100;
+          const x = leftPct * stageRect.width;
+          const y = topPct * stageRect.height;
+          const cx = x + baseW / 2;
+          const cy = y + baseH / 2;
+
+          ctx.save();
+          ctx.globalAlpha = Number(slOpacity.value) / 100;
+          ctx.translate(cx, cy);
+          ctx.rotate((Number(slRotation.value) * Math.PI) / 180);
+          // Keep the design's aspect ratio, same as object-fit: contain on screen
+          const fit = Math.min(baseW / overlay.naturalWidth, baseH / overlay.naturalHeight);
+          const drawW = overlay.naturalWidth * fit;
+          const drawH = overlay.naturalHeight * fit;
+          ctx.drawImage(overlay, -drawW / 2, -drawH / 2, drawW, drawH);
+          ctx.restore();
+        }
+
+        const filename = `virtual-fashion-mirror-${Date.now()}.png`;
+        if (downloads) {
+          canvas.toBlob((blob) => {
+            downloads.save({ filename, data: blob })
+              .then(() => showToast('✓ تم حفظ الصورة'))
+              .catch(() => showToast('الصورة ما اتحفظتش'));
+          }, 'image/png');
+        } else {
+          const link = document.createElement('a');
+          link.download = filename;
+          link.href = canvas.toDataURL('image/png');
+          link.click();
+          showToast('✓ تم التقاط الصورة');
+        }
+      });
+
+      // Upload custom designs & persist in localStorage
+      fileInput.addEventListener('change', (e) => {
+        const files = Array.from(e.target.files || []);
+        if (!files.length) return;
+
+        let loaded = 0;
+        let lastId = null;
+        files.forEach((file) => {
+          const reader = new FileReader();
+          reader.onload = (ev) => {
+            const id = 'u_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+            const name = file.name.replace(/\.[^/.]+$/, '') || 'تصميم جديد';
+            const newItem = { id, name, src: ev.target.result, builtin: false };
+            customDesigns.push(newItem);
+            items.push(newItem);
+            lastId = id;
+            loaded++;
+            if (loaded === files.length) {
+              saveCustomDesigns();
+              selectItem(lastId);
+              showToast(`✓ تمت إضافة ${files.length === 1 ? 'تصميم واحد' : `${files.length} تصاميم`}`);
+            }
+          };
+          reader.readAsDataURL(file);
+        });
+        fileInput.value = '';
+      });
+
+      // Delete selected design
+      btnRemove.addEventListener('click', () => {
+        if (items.length <= 1 || !activeId) return;
+        const target = items.find((i) => i.id === activeId);
+        items = items.filter((i) => i.id !== activeId);
+        if (target && !target.builtin) {
+          customDesigns = customDesigns.filter((i) => i.id !== activeId);
+          saveCustomDesigns();
+        }
+        selectItem(items[0].id);
+        showToast('تم حذف التصميم المختار');
+      });
+
+      // Quick Front / Back / Reset buttons
+      btnFront.addEventListener('click', () => {
+        const f = items.find((i) => i.side === 'front');
+        if (f) selectItem(f.id);
+      });
+
+      btnBack.addEventListener('click', () => {
+        const b = items.find((i) => i.side === 'back');
+        if (b) selectItem(b.id);
+      });
+
+      btnReset.addEventListener('click', () => {
+        slSize.value = '42';
+        slOpacity.value = '75';
+        slVertical.value = '14';
+        slHorizontal.value = '29';
+        slRotation.value = '0';
+        updateStyle();
+        showToast('تمت إعادة ضبط القياسات الافتراضية');
+      });
+
+      [slSize, slOpacity, slVertical, slHorizontal, slRotation].forEach((el) => {
+        el.addEventListener('input', updateStyle);
+      });
+
+      // Initialize app
+      selectItem(activeId);
+      updateStyle();
+    })();
+  </script>
+</body>
+</html>
